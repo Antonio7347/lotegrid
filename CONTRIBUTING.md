@@ -68,4 +68,4 @@ El release final `v1.0.0` se etiqueta en `prod` tras validar `test`. El detalle 
 | -------- | ------------------------------------------------- |
 | Backend  | `cd backend && ./mvnw -B verify`                  |
 | Frontend | `cd frontend && npm run lint && npm run build`    |
-| Stack    | `docker compose --env-file .env.deploy.local up -d --build` |
+| Stack    | `docker compose --project-directory infra --env-file infra/.env.deploy.local -f infra/docker-compose.yml up -d --build` |
