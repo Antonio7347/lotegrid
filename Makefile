@@ -1,4 +1,4 @@
-COMPOSE := docker compose
+COMPOSE := docker compose --project-directory infra
 
 .DEFAULT_GOAL := help
 
@@ -7,8 +7,8 @@ COMPOSE := docker compose
 help: ## Lista los comandos disponibles
 	@grep -E '^[a-zA-Z_-]+:.*## ' Makefile | awk 'BEGIN {FS = ":.*## "} {printf "  %-14s %s\n", $$1, $$2}'
 
-db-up: ## Levanta solo PostgreSQL 16 local (con override de puerto 5432)
-	$(COMPOSE) up -d db
+db-up: ## Levanta solo MySQL 8.4 local (con override de puerto 3306)
+	$(COMPOSE) up -d mysql
 
 db-down: ## Detiene los servicios conservando volúmenes
 	$(COMPOSE) down
@@ -27,5 +27,5 @@ test-back: ## Compila y ejecuta pruebas JUnit 5 + MockMvc
 test-front: ## Ejecuta ESLint, TypeScript strict y Vite build
 	cd frontend && npm run lint && npm run build
 
-deploy-local: ## Prueba el despliegue completo Docker Compose (requiere .env.deploy.local)
-	$(COMPOSE) --env-file .env.deploy.local -f docker-compose.yml -p lotegrid-local up -d --build
+deploy-local: ## Prueba el despliegue completo Docker Compose (requiere infra/.env.deploy.local)
+	$(COMPOSE) --env-file infra/.env.deploy.local -f infra/docker-compose.yml -p lotegrid-local up -d --build

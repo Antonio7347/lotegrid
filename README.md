@@ -19,18 +19,18 @@ Guía completa de despliegue de `test` con Docker Compose y Jenkins: [docs/deplo
 
 ## Estructura del Monorepo
 
-- `backend/` — Spring Boot 3.4 + Java 21 + Spring Security 6 (JWT + Refresh Cookie `HttpOnly`, 3 roles: `MERCHANT`, `SUPPLIER`, `ADMIN`) + JPA + Flyway PostgreSQL (`V1__init.sql`) + STOMP WebSockets + OpenAPI Swagger.
-- `frontend/` — React 19 + Vite 6 + TypeScript (`strict: true`) + Tailwind CSS v4 + `motion/react` + `qrcode.react` + `@stomp/stompjs`.
+- `backend/` — Spring Boot 3.4 + Java 21 + Spring Security 6 (JWT + Refresh Cookie `HttpOnly`, 3 roles: `MERCHANT`, `SUPPLIER`, `ADMIN`) + JPA + Flyway MySQL 8.4 (`V1__init.sql`) + STOMP WebSockets + OpenAPI Swagger.
+- `frontend/` — React 19 + Vite 6 + TypeScript (`strict: true`) + Tailwind CSS v4 + `motion/react` + `qrcode.react` + `@stomp/stompjs`. Soporta despliegue bajo subruta (`VITE_BASE`: `/lotegrid-test/` y `/lotegrid/`).
 - `docs/` — Etapas del proyecto (`stages.md`) y guía de despliegue (`deploy-test.md`).
-- `docker-compose.yml` & `docker-compose.override.yml` — PostgreSQL 16 + Backend + Frontend Nginx.
-- `Jenkinsfile` & `infra/jenkins/` — Pipeline CI/CD para la rama `test`.
+- `infra/` — `docker-compose.yml` (EC2 compartida en redes `proxy-net` y `db-net`, sin puertos publicados), `docker-compose.override.yml` (MySQL 8.4 local), `.env.example` y `Jenkinsfile` (Script Path `infra/Jenkinsfile` para `lotegrid-test` y `lotegrid-prod`).
 
 ---
 
 ## Seguridad y Variables de Entorno
 
 - Este repositorio **no contiene secretos ni contraseñas reales**.
-- En perfil `prod`, `JWT_SECRET`, `VOUCHER_HMAC_SECRET` y `POSTGRES_PASSWORD` son **obligatorios por variables de entorno** (el backend aplica validación *fail-fast* al arrancar y exige al menos 32 caracteres y llaves independientes).
+- En perfil `prod`, `JWT_SECRET`, `VOUCHER_HMAC_SECRET` y `DB_PASSWORD` son **obligatorios por variables de entorno** (el backend aplica validación *fail-fast* al arrancar y exige al menos 32 caracteres y llaves independientes).
+- En la EC2 compartida (`https://vaoint.duckdns.org`), Jenkins inyecta las credenciales Secret file `lotegrid-test-env` (rama `test`, ruta `/lotegrid-test/`) y `lotegrid-prod-env` (rama `prod`, ruta `/lotegrid/`).
 - El administrador inicial se crea mediante `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
 - Los datos demo (`DataInitializer`) están desactivados en `prod` (`SEED_DEMO_DATA=false`) y solo se activan explícitamente en desarrollo local o entornos de prueba mediante `SEED_DEMO_DATA=true` y `DEMO_USER_PASSWORD`.
 - Genera secretos criptográficos con:
@@ -50,11 +50,18 @@ $env:DEMO_USER_PASSWORD = "TuPasswordLocal123!"
 ```
 Abre `http://localhost:3000` (Swagger en `http://localhost:8080/swagger-ui.html`).
 
-### Docker Compose (PostgreSQL 16 + Flyway + Nginx)
+### Desarrollo local con MySQL 8.4 en Docker
 ```bash
-cp .env.example .env.deploy.local
-# Edita .env.deploy.local con secretos reales generados con openssl rand -base64 48
-docker compose --env-file .env.deploy.local -f docker-compose.yml -p lotegrid-local up -d --build
+cp infra/.env.example infra/.env
+# Edita infra/.env con DB_PASSWORD, DB_ROOT_PASSWORD, JWT_SECRET y VOUCHER_HMAC_SECRET
+docker compose --project-directory infra up -d mysql
+cd backend && SPRING_PROFILES_ACTIVE=prod DB_HOST=localhost ./mvnw spring-boot:run
+```
+
+### Despliegue compartido en EC2 (Jenkins)
+Jenkins ejecuta `infra/Jenkinsfile` usando las redes externas `proxy-net` y `db-net` y el contenedor `mysql` compartido:
+```bash
+docker compose --env-file infra/.env.deploy.local -f infra/docker-compose.yml -p lotegrid-local up -d --build
 ```
 
 ---

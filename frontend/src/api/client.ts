@@ -1,7 +1,8 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
-const TOKEN_STORAGE_KEY = "lotegrid_jwt_token";
+const APP_BASE = import.meta.env.BASE_URL;
+const TOKEN_STORAGE_KEY = APP_BASE === "/" ? "lotegrid_jwt_token" : `lotegrid_jwt_token:${APP_BASE}`;
 
 let accessToken: string | null = localStorage.getItem(TOKEN_STORAGE_KEY);
 
