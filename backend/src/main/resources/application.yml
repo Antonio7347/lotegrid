@@ -1,0 +1,83 @@
+spring:
+  application:
+    name: lotegrid-backend
+  profiles:
+    default: dev,h2
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/lotegrid_db}
+    username: ${SPRING_DATASOURCE_USERNAME:lotegrid_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+server:
+  port: ${BACKEND_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+lotegrid:
+  jwt:
+    # En prod es obligatorio por env var (>= 32 bytes). En dev/h2/test vacío genera llave efímera SecureRandom.
+    secret: ${JWT_SECRET:}
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  voucher:
+    # Secreto independiente obligatorio en prod por env var (>= 32 bytes).
+    hmac-secret: ${VOUCHER_HMAC_SECRET:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+  commerce:
+    default-platform-fee-rate: ${PLATFORM_FEE_RATE:0.03}
+    default-featured-lot-fee-mxn: ${FEATURED_LOT_FEE_MXN:199.00}
+    cookie-secure: ${COOKIE_SECURE:false}
+  seed:
+    admin-email: ${ADMIN_EMAIL:}
+    admin-password: ${ADMIN_PASSWORD:}
+    admin-name: ${ADMIN_NAME:Operaciones LoteGrid}
+    demo-enabled: ${SEED_DEMO_DATA:true}
+    demo-password: ${DEMO_USER_PASSWORD:}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: h2
+  datasource:
+    url: jdbc:h2:mem:lotegrid_local;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console

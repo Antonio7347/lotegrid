@@ -1,0 +1,10 @@
+# Cargado automáticamente solo en desarrollo local (`docker compose up` sin -f).
+# Jenkins siempre usa `-f docker-compose.yml`, manteniendo db y backend privados en la red interna.
+services:
+  db:
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  backend:
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"

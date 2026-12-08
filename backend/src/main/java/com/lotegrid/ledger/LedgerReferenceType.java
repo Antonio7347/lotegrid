@@ -1,0 +1,13 @@
+package com.lotegrid.ledger;
+
+public enum LedgerReferenceType {
+    FIAT_DEPOSIT,
+    FIAT_WITHDRAWAL,
+    POOL_ESCROW_LOCK,
+    TIER_DROP_REFUND,
+    POOL_FAILED_REFUND,
+    VOUCHER_RELEASE_PAYOUT,
+    PLATFORM_COMMISSION,
+    FEATURED_LOT_PAYMENT,
+    DISPUTE_RESOLUTION
+}
