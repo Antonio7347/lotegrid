@@ -180,7 +180,15 @@ export function WalletPage() {
             <Plus className="h-4 w-4" />
             Recargar saldo
           </Button>
-          <Button variant="outline" onClick={() => setWithdrawOpen(true)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setWithdrawSource(
+                user?.role === "SUPPLIER" ? "SUPPLIER_PAYABLE" : "USER_AVAILABLE"
+              );
+              setWithdrawOpen(true);
+            }}
+          >
             <ArrowUpRight className="h-4 w-4" />
             Retirar
           </Button>
@@ -286,22 +294,22 @@ export function WalletPage() {
                         {v.pickupAddress}
                       </p>
 
-                      <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#FAF9F7] p-3 text-xs">
-                        <div>
-                          <span className="block text-[11px] text-[#8C857B]">Cantidad</span>
-                          <span className="font-numeric font-semibold text-[#18181B]">
+                      <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#FAF9F7] p-3 text-[11px] sm:text-xs">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] sm:text-[11px] text-[#8C857B]">Cantidad</span>
+                          <span className="font-numeric font-semibold text-[#18181B] break-words">
                             {v.quantity} u.
                           </span>
                         </div>
-                        <div>
-                          <span className="block text-[11px] text-[#8C857B]">Total</span>
-                          <span className="font-numeric font-semibold text-[#18181B]">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] sm:text-[11px] text-[#8C857B]">Total</span>
+                          <span className="font-numeric font-semibold text-[#18181B] break-words">
                             {formatMxn(v.finalTotalMxn)}
                           </span>
                         </div>
-                        <div>
-                          <span className="block text-[11px] text-[#8C857B]">Reembolso</span>
-                          <span className="font-numeric font-semibold text-[#15803D]">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] sm:text-[11px] text-[#8C857B]">Reembolso</span>
+                          <span className="font-numeric font-semibold text-[#15803D] break-words">
                             {v.refundedSavingsMxn > 0
                               ? `+${formatMxn(v.refundedSavingsMxn)}`
                               : "$0.00"}
@@ -382,53 +390,89 @@ export function WalletPage() {
             Aún no hay movimientos registrados.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#F3F1EC] text-[11px] text-[#8C857B]">
-                  <th className="px-6 py-3 font-medium">Fecha</th>
-                  <th className="px-3 py-3 font-medium">Movimiento</th>
-                  <th className="px-3 py-3 font-medium">Cuenta</th>
-                  <th className="px-3 py-3 font-medium">Detalle</th>
-                  <th className="px-3 py-3 font-medium text-right">Monto</th>
-                  <th className="px-6 py-3 font-medium text-right">Saldo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F3F1EC]">
-                {entries.map((entry) => {
-                  const isCredit = entry.entryType === "CREDIT";
-                  return (
-                    <tr key={entry.id} className="hover:bg-[#FAF9F7]">
-                      <td className="font-numeric px-6 py-3 whitespace-nowrap text-[#57534E]">
-                        {formatShortDate(entry.createdAt)}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap font-medium text-[#18181B]">
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full min-w-[700px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#F3F1EC] text-[11px] text-[#8C857B]">
+                    <th className="px-6 py-3 font-medium">Fecha</th>
+                    <th className="px-3 py-3 font-medium">Movimiento</th>
+                    <th className="px-3 py-3 font-medium">Cuenta</th>
+                    <th className="px-3 py-3 font-medium">Detalle</th>
+                    <th className="px-3 py-3 font-medium text-right">Monto</th>
+                    <th className="px-6 py-3 font-medium text-right">Saldo</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3F1EC]">
+                  {entries.map((entry) => {
+                    const isCredit = entry.entryType === "CREDIT";
+                    return (
+                      <tr key={entry.id} className="hover:bg-[#FAF9F7]">
+                        <td className="font-numeric px-6 py-3 whitespace-nowrap text-[#57534E]">
+                          {formatShortDate(entry.createdAt)}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap font-medium text-[#18181B]">
+                          {REF_LABEL[entry.referenceType] ?? entry.referenceType}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap text-[#57534E]">
+                          {ACCOUNT_LABEL[entry.accountType] ?? entry.accountType}
+                        </td>
+                        <td className="px-3 py-3 text-[#57534E] max-w-xs break-words">
+                          {entry.description}
+                        </td>
+                        <td
+                          className={cn(
+                            "font-numeric px-3 py-3 text-right font-semibold whitespace-nowrap",
+                            isCredit ? "text-[#15803D]" : "text-[#18181B]"
+                          )}
+                        >
+                          {isCredit ? "+" : "-"}
+                          {formatMxn(entry.amountMxn)}
+                        </td>
+                        <td className="font-numeric px-6 py-3 text-right text-[#57534E] whitespace-nowrap">
+                          {formatMxn(entry.balanceAfterMxn)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="md:hidden divide-y divide-[#F3F1EC]">
+              {entries.map((entry) => {
+                const isCredit = entry.entryType === "CREDIT";
+                return (
+                  <div key={entry.id} className="p-4 space-y-1.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-[#18181B]">
                         {REF_LABEL[entry.referenceType] ?? entry.referenceType}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-[#57534E]">
-                        {ACCOUNT_LABEL[entry.accountType] ?? entry.accountType}
-                      </td>
-                      <td className="px-3 py-3 text-[#57534E] max-w-xs truncate" title={entry.description}>
-                        {entry.description}
-                      </td>
-                      <td
+                      </span>
+                      <span
                         className={cn(
-                          "font-numeric px-3 py-3 text-right font-semibold whitespace-nowrap",
+                          "font-numeric font-semibold whitespace-nowrap",
                           isCredit ? "text-[#15803D]" : "text-[#18181B]"
                         )}
                       >
                         {isCredit ? "+" : "-"}
                         {formatMxn(entry.amountMxn)}
-                      </td>
-                      <td className="font-numeric px-6 py-3 text-right text-[#57534E] whitespace-nowrap">
-                        {formatMxn(entry.balanceAfterMxn)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </span>
+                    </div>
+                    <p className="text-[#57534E] break-words">{entry.description}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#8C857B]">
+                      <span>
+                        {ACCOUNT_LABEL[entry.accountType] ?? entry.accountType} ·{" "}
+                        {formatShortDate(entry.createdAt)}
+                      </span>
+                      <span className="font-numeric">
+                        Saldo: {formatMxn(entry.balanceAfterMxn)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </section>
 
@@ -548,9 +592,11 @@ export function WalletPage() {
               <option value="USER_AVAILABLE">
                 Disponible ({formatMxn(wallet?.availableMxn)})
               </option>
-              <option value="SUPPLIER_PAYABLE">
-                Por cobrar ({formatMxn(wallet?.supplierPayableMxn)})
-              </option>
+              {(user?.role === "SUPPLIER" || (wallet?.supplierPayableMxn ?? 0) > 0) && (
+                <option value="SUPPLIER_PAYABLE">
+                  Por cobrar ({formatMxn(wallet?.supplierPayableMxn)})
+                </option>
+              )}
             </Select>
           </div>
           <div className="space-y-1">

@@ -45,4 +45,6 @@ public interface LedgerEntryRepository extends JpaRepository<LedgerEntry, UUID> 
               AND e.transaction.referenceType = 'TIER_DROP_REFUND'
             """)
     BigDecimal sumUserTierDropRefunds(UUID userId);
+
+    boolean existsByAccountUserId(UUID userId);
 }

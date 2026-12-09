@@ -2,6 +2,7 @@ package com.lotegrid.admin;
 
 import com.lotegrid.auth.UserRole;
 import com.lotegrid.ledger.WalletDtos;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -64,6 +65,34 @@ public final class AdminDtos {
     public record VerifySupplierRequest(boolean verified) {}
 
     public record UpdateUserRoleRequest(@NotNull UserRole role) {}
+
+    public record CreateAdminUserRequest(
+            @NotBlank @Email @Size(max = 180) String email,
+            @NotBlank @Size(min = 8, max = 72) String password,
+            @NotBlank @Size(max = 120) String fullName,
+            @NotBlank @Size(max = 150) String businessName,
+            @Size(max = 80) String businessSector,
+            @NotBlank @Size(max = 120) String cityZone,
+            @NotNull UserRole role,
+            boolean verified
+    ) {}
+
+    public record UpdateAdminUserRequest(
+            @NotBlank @Size(max = 120) String fullName,
+            @NotBlank @Size(max = 150) String businessName,
+            @Size(max = 80) String businessSector,
+            @NotBlank @Size(max = 120) String cityZone,
+            @NotNull UserRole role,
+            boolean verified,
+            boolean active,
+            @Size(max = 72) String newPassword
+    ) {}
+
+    public record DeleteUserResponse(
+            UUID userId,
+            boolean hardDeleted,
+            String message
+    ) {}
 
     public record UpdateConfigRequest(
             @NotBlank @Size(max = 255) String value,

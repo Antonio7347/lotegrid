@@ -28,4 +28,6 @@ public interface PoolParticipationRepository extends JpaRepository<PoolParticipa
     List<PoolParticipation> findByMerchantIdWithPool(UUID merchantId);
 
     boolean existsByPoolIdAndStatusNot(UUID poolId, ParticipationStatus status);
+
+    boolean existsByMerchantId(UUID merchantId);
 }

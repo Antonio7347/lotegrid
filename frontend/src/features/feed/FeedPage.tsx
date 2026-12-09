@@ -108,7 +108,7 @@ export function FeedPage() {
 
   const handleVote = async (poolId: string, dir: 1 | -1) => {
     if (!user) {
-      push("info", "Inicia sesión para votar", "Puedes entrar en un clic con una cuenta de prueba.");
+      push("info", "Inicia sesión para votar", "Entra o crea una cuenta para votar en los lotes.");
       navigate("/auth");
       return;
     }
@@ -164,7 +164,7 @@ export function FeedPage() {
           )}
           {!user && (
             <Link to="/auth">
-              <Button variant="primary">Entrar con cuenta demo</Button>
+              <Button variant="primary">Iniciar sesión</Button>
             </Link>
           )}
         </div>

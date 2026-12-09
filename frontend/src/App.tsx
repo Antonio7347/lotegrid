@@ -12,6 +12,7 @@ import { WalletPage } from "@/features/wallet/WalletPage";
 import { SupplierStudioPage } from "@/features/supplier/SupplierStudioPage";
 import { CommunityNewPage } from "@/features/community/CommunityNewPage";
 import { AdminConsolePage } from "@/features/admin/AdminConsolePage";
+import { ProfilePage } from "@/features/profile/ProfilePage";
 
 export function App() {
   return (
@@ -54,6 +55,14 @@ export function App() {
                     element={
                       <ProtectedRoute allowedRoles={["ADMIN"]}>
                         <AdminConsolePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute allowedRoles={["MERCHANT", "SUPPLIER", "ADMIN"]}>
+                        <ProfilePage />
                       </ProtectedRoute>
                     }
                   />
