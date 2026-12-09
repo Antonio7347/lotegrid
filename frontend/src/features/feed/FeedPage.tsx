@@ -174,7 +174,7 @@ export function FeedPage() {
       <section className="space-y-4">
         <div className="flex flex-col gap-3 border-b border-[#E7E4DE] pb-3 md:flex-row md:items-center md:justify-between">
           {/* Underline Sort Tabs */}
-          <div className="flex items-center gap-5 overflow-x-auto">
+          <div className="flex items-center gap-5 overflow-x-auto overflow-y-hidden">
             {SORT_TABS.map((tab) => {
               const active = sort === tab.id;
               return (

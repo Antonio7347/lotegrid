@@ -92,6 +92,7 @@ export function AdminConsolePage() {
   const [deletingUser, setDeletingUser] = useState<UserProfile | null>(null);
 
   const [busy, setBusy] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   const loadAll = useCallback(async () => {
     try {
@@ -114,6 +115,8 @@ export function AdminConsolePage() {
       setConfigDrafts(drafts);
     } catch (err) {
       push("error", "No se pudo cargar el panel de administración", getApiErrorMessage(err));
+    } finally {
+      setInitialLoading(false);
     }
   }, [push]);
 
@@ -292,7 +295,7 @@ export function AdminConsolePage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-6 overflow-x-auto border-b border-[#E7E4DE]">
+        <div className="flex items-center gap-6 overflow-x-auto overflow-y-hidden border-b border-[#E7E4DE]">
           {[
             { id: "economy" as const, label: "Resumen financiero" },
             { id: "disputes" as const, label: `Disputas (${dashboard?.openDisputesCount ?? 0})` },
@@ -325,6 +328,20 @@ export function AdminConsolePage() {
         </div>
       </div>
 
+      {initialLoading ? (
+        <div className="space-y-4">
+          <div className="h-44 animate-pulse rounded-2xl border border-[#E7E4DE] bg-white" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="h-28 animate-pulse rounded-2xl border border-[#E7E4DE] bg-white"
+              />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
       {/* TAB 1: ECONOMY */}
       {tab === "economy" && dashboard && audit && (
         <div className="space-y-6">
@@ -575,7 +592,7 @@ export function AdminConsolePage() {
                             key={u.id}
                             className={cn("hover:bg-[#FAF9F7]", !u.active && "opacity-65")}
                           >
-                            <td className="px-5 py-3.5 max-w-[260px]">
+                            <td className="px-5 py-3.5 max-w-[320px]">
                               <div className="flex items-center gap-1.5">
                                 <p className="font-semibold text-[#18181B] truncate">
                                   {u.businessName}
@@ -868,6 +885,8 @@ export function AdminConsolePage() {
             </>
           )}
         </section>
+      )}
+        </>
       )}
 
       {/* Create User Dialog */}

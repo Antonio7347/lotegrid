@@ -59,6 +59,7 @@ export function SupplierStudioPage() {
     { minQuantity: "50", unitPriceMxn: "460" },
   ]);
   const [createBusy, setCreateBusy] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   const loadData = useCallback(async () => {
     try {
@@ -75,6 +76,8 @@ export function SupplierStudioPage() {
       }
     } catch (err) {
       push("error", "Error cargando datos del proveedor", getApiErrorMessage(err));
+    } finally {
+      setInitialLoading(false);
     }
   }, [push, selectedDispatchPoolId]);
 
@@ -189,7 +192,7 @@ export function SupplierStudioPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-6 overflow-x-auto border-b border-[#E7E4DE]">
+        <div className="flex items-center gap-6 overflow-x-auto overflow-y-hidden border-b border-[#E7E4DE]">
           {[
             { id: "scanner" as const, label: "Validar entrega QR" },
             { id: "builder" as const, label: "Publicar lote" },
@@ -220,6 +223,13 @@ export function SupplierStudioPage() {
         </div>
       </div>
 
+      {initialLoading ? (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-6 h-80 animate-pulse rounded-2xl border border-[#E7E4DE] bg-white" />
+          <div className="lg:col-span-6 h-80 animate-pulse rounded-2xl border border-[#E7E4DE] bg-white" />
+        </div>
+      ) : (
+        <>
       {/* TAB 1: QR VALIDATOR */}
       {activeTab === "scanner" && (
         <div className="grid gap-6 lg:grid-cols-12 items-start">
@@ -674,6 +684,8 @@ export function SupplierStudioPage() {
             />
           )}
         </div>
+      )}
+        </>
       )}
     </motion.div>
   );
