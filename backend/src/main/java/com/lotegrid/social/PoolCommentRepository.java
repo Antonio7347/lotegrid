@@ -17,4 +17,6 @@ public interface PoolCommentRepository extends JpaRepository<PoolComment, UUID> 
     List<PoolComment> findByPoolIdWithAuthor(UUID poolId);
 
     long countByPoolId(UUID poolId);
+
+    boolean existsByAuthorId(UUID authorId);
 }

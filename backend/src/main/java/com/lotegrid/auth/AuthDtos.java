@@ -63,4 +63,21 @@ public final class AuthDtos {
             long expiresInMs,
             UserProfileDto user
     ) {}
+
+    public record UpdateProfileRequest(
+            @NotBlank @Size(max = 120) String fullName,
+            @NotBlank @Size(max = 150) String businessName,
+            @Size(max = 80) String businessSector,
+            @NotBlank @Size(max = 120) String cityZone
+    ) {}
+
+    public record ChangePasswordRequest(
+            @NotBlank String currentPassword,
+            @NotBlank @Size(min = 8, max = 72) String newPassword
+    ) {}
+
+    public record PublicAuthConfigDto(
+            boolean demoEnabled,
+            String demoAdminEmail
+    ) {}
 }

@@ -215,14 +215,14 @@ export function BinPackingVisualizer({
       {/* Freight Share Table */}
       {plan.freightShares.length > 0 && (
         <div className="border-t border-[#F3F1EC] overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[540px] text-left text-xs">
             <thead>
               <tr className="border-b border-[#F3F1EC] text-[11px] text-[#8C857B]">
                 <th className="px-6 py-3 font-medium">Negocio</th>
-                <th className="px-3 py-3 font-medium text-right">Unidades</th>
-                <th className="px-3 py-3 font-medium text-right">Peso</th>
-                <th className="px-3 py-3 font-medium text-center">Tarima</th>
-                <th className="px-6 py-3 font-medium text-right">Flete justo</th>
+                <th className="px-3 py-3 font-medium text-right whitespace-nowrap">Unidades</th>
+                <th className="px-3 py-3 font-medium text-right whitespace-nowrap">Peso</th>
+                <th className="px-3 py-3 font-medium text-center whitespace-nowrap">Tarima</th>
+                <th className="px-6 py-3 font-medium text-right whitespace-nowrap">Flete justo</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F1EC]">
@@ -232,23 +232,23 @@ export function BinPackingVisualizer({
                   <tr key={share.participantId} className="hover:bg-[#FAF9F7]">
                     <td className="px-6 py-3 font-medium text-[#18181B]">
                       <div className="flex items-center gap-2">
-                        <span className={cn("h-2.5 w-2.5 rounded-full border", style.bg, style.border)} />
+                        <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full border", style.bg, style.border)} />
                         <span>{share.label}</span>
                         {share.hubHost && (
-                          <span className="rounded-full bg-[#EDF7F0] px-2 py-0.5 text-[10px] font-medium text-[#15803D]">
+                          <span className="rounded-full bg-[#EDF7F0] px-2 py-0.5 text-[10px] font-medium text-[#15803D] whitespace-nowrap">
                             Anfitrión -5%
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="font-numeric px-3 py-3 text-right text-[#18181B]">{share.quantity}</td>
-                    <td className="font-numeric px-3 py-3 text-right text-[#57534E]">
+                    <td className="font-numeric px-3 py-3 text-right text-[#18181B] whitespace-nowrap">{share.quantity}</td>
+                    <td className="font-numeric px-3 py-3 text-right text-[#57534E] whitespace-nowrap">
                       {formatNumber(share.weightKg, 1)} kg
                     </td>
-                    <td className="font-numeric px-3 py-3 text-center text-[#57534E]">
+                    <td className="font-numeric px-3 py-3 text-center text-[#57534E] whitespace-nowrap">
                       {share.assignedContainers.map((c) => `#${c}`).join(", ")}
                     </td>
-                    <td className="font-numeric px-6 py-3 text-right font-semibold text-[#18181B]">
+                    <td className="font-numeric px-6 py-3 text-right font-semibold text-[#18181B] whitespace-nowrap">
                       {formatMxn(share.proportionalFreightMxn)}
                     </td>
                   </tr>

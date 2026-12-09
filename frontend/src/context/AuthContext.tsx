@@ -28,6 +28,16 @@ interface AuthContextValue {
   }) => Promise<UserProfile>;
   logout: () => Promise<void>;
   refreshWallet: () => Promise<void>;
+  updateProfile: (payload: {
+    fullName: string;
+    businessName: string;
+    businessSector?: string;
+    cityZone: string;
+  }) => Promise<UserProfile>;
+  changePassword: (payload: {
+    currentPassword: string;
+    newPassword: string;
+  }) => Promise<UserProfile>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -155,6 +165,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     stompManager.reconnectWithFreshAuth();
   }, [syncToken]);
 
+  const updateProfile = useCallback(
+    async (payload: {
+      fullName: string;
+      businessName: string;
+      businessSector?: string;
+      cityZone: string;
+    }) => {
+      const updated = await authApi.updateProfile(payload);
+      setUser(updated);
+      return updated;
+    },
+    []
+  );
+
+  const changePassword = useCallback(
+    async (payload: { currentPassword: string; newPassword: string }) => {
+      const res = await authApi.changePassword(payload);
+      syncToken(res.accessToken);
+      setUser(res.user);
+      return res.user;
+    },
+    [syncToken]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -168,6 +202,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         register,
         logout,
         refreshWallet,
+        updateProfile,
+        changePassword,
       }}
     >
       {children}

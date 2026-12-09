@@ -50,4 +50,6 @@ public interface DisputeRepository extends JpaRepository<Dispute, UUID> {
     List<Dispute> findByParticipantUserId(UUID userId);
 
     long countByStatusIn(List<DisputeStatus> statuses);
+
+    boolean existsByOpenedByIdOrResolvedById(UUID openedById, UUID resolvedById);
 }

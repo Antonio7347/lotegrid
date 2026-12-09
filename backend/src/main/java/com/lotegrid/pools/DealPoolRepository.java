@@ -48,4 +48,6 @@ public interface DealPoolRepository extends JpaRepository<DealPool, UUID> {
     List<DealPool> findExpiredOpenPools(Instant now);
 
     long countByStatus(PoolStatus status);
+
+    boolean existsByCreatorIdOrSupplierId(UUID creatorId, UUID supplierId);
 }
