@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { MotionConfig } from "motion/react";
 import { AuthProvider } from "@/context/AuthContext";
 import { ToastProvider } from "@/components/ui/toast";
@@ -14,11 +15,20 @@ import { CommunityNewPage } from "@/features/community/CommunityNewPage";
 import { AdminConsolePage } from "@/features/admin/AdminConsolePage";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+  }, [pathname]);
+  return null;
+}
+
 export function App() {
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
         <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <ScrollToTop />
           <ToastProvider>
             <AuthProvider>
               <AppShell>
