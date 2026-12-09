@@ -108,7 +108,7 @@ export function FeedPage() {
 
   const handleVote = async (poolId: string, dir: 1 | -1) => {
     if (!user) {
-      push("info", "Inicia sesión para votar", "Puedes entrar en un clic con una cuenta de prueba.");
+      push("info", "Inicia sesión para votar", "Entra o crea una cuenta para votar en los lotes.");
       navigate("/auth");
       return;
     }
@@ -164,7 +164,7 @@ export function FeedPage() {
           )}
           {!user && (
             <Link to="/auth">
-              <Button variant="primary">Entrar con cuenta demo</Button>
+              <Button variant="primary">Iniciar sesión</Button>
             </Link>
           )}
         </div>
@@ -174,7 +174,7 @@ export function FeedPage() {
       <section className="space-y-4">
         <div className="flex flex-col gap-3 border-b border-[#E7E4DE] pb-3 md:flex-row md:items-center md:justify-between">
           {/* Underline Sort Tabs */}
-          <div className="flex items-center gap-5 overflow-x-auto">
+          <div className="flex items-center gap-5 overflow-x-auto overflow-y-hidden">
             {SORT_TABS.map((tab) => {
               const active = sort === tab.id;
               return (

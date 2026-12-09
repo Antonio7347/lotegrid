@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -73,10 +74,36 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/public-config")
+    public ResponseEntity<AuthDtos.PublicAuthConfigDto> publicConfig() {
+        return ResponseEntity.ok(authService.getPublicConfig());
+    }
+
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<AuthDtos.UserProfileDto> me(@AuthenticationPrincipal LoteGridUserDetails principal) {
         return ResponseEntity.ok(authService.getProfile(principal.getEmail()));
+    }
+
+    @PatchMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<AuthDtos.UserProfileDto> updateProfile(
+            @Valid @RequestBody AuthDtos.UpdateProfileRequest request,
+            @AuthenticationPrincipal LoteGridUserDetails principal
+    ) {
+        return ResponseEntity.ok(authService.updateProfile(principal.getEmail(), request));
+    }
+
+    @PostMapping("/change-password")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<AuthDtos.AuthResponse> changePassword(
+            @Valid @RequestBody AuthDtos.ChangePasswordRequest request,
+            @AuthenticationPrincipal LoteGridUserDetails principal,
+            HttpServletResponse response
+    ) {
+        AuthService.AuthTokensResult result = authService.changePassword(principal.getEmail(), request);
+        addRefreshCookie(response, result.rawRefreshToken());
+        return ResponseEntity.ok(result.response());
     }
 
     private void addRefreshCookie(HttpServletResponse response, String rawToken) {

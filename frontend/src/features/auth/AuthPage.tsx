@@ -1,7 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { ArrowRight, Building2, ShieldCheck, Store } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  QrCode,
+  ShieldCheck,
+  Store,
+  TrendingDown,
+  Users,
+} from "lucide-react";
+import { authApi } from "@/api/endpoints";
 import { useAuth } from "@/context/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,44 +18,72 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { cn, getApiErrorMessage } from "@/lib/utils";
 
-const SHOW_DEV_DEMO_ACCOUNTS =
+const BUILD_DEMO_FLAG =
   import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_ACCOUNTS === "true";
 
-const DEV_DEMO_ACCOUNTS = [
+interface QuickAccount {
+  role: string;
+  badge: "savings" | "heat" | "alert";
+  name: string;
+  email: string;
+  note: string;
+}
+
+function buildQuickAccounts(adminEmail: string): QuickAccount[] {
+  return [
+    {
+      role: "Comerciante",
+      badge: "savings",
+      name: "Cafetería Brasa & Grano",
+      email: "cafe@lotegrid.mx",
+      note: "Vale QR activo, saldo MXN y reservas en 3 lotes",
+    },
+    {
+      role: "Comerciante",
+      badge: "savings",
+      name: "Abarrotes La Esquina",
+      email: "tiendita@lotegrid.mx",
+      note: "Incluye una disputa abierta para probar arbitraje",
+    },
+    {
+      role: "Proveedor",
+      badge: "heat",
+      name: "BioPack Industrial MX",
+      email: "empaques@lotegrid.mx",
+      note: "Publica lotes escalonados y valida Vales QR",
+    },
+    {
+      role: "Proveedor",
+      badge: "heat",
+      name: "Beneficio Sierra Alta",
+      email: "cafetal@lotegrid.mx",
+      note: "Proveedor verificado de café y abarrotes",
+    },
+    {
+      role: "Administrador",
+      badge: "alert",
+      name: "Operaciones LoteGrid",
+      email: adminEmail,
+      note: "Auditoría suma cero, gestión de usuarios y disputas",
+    },
+  ];
+}
+
+const VALUE_HIGHLIGHTS = [
   {
-    role: "Comerciante",
-    badge: "savings" as const,
-    name: "Cafetería Brasa & Grano",
-    email: "cafe@lotegrid.mx",
-    note: "Vale QR activo, saldo MXN y reservas en 3 lotes",
+    icon: TrendingDown,
+    title: "Precios escalonados en vivo",
+    desc: "Cuando más comercios se suman al lote, el precio baja automáticamente para todos y la diferencia se reembolsa al cierre.",
   },
   {
-    role: "Comerciante",
-    badge: "savings" as const,
-    name: "Abarrotes La Esquina",
-    email: "tiendita@lotegrid.mx",
-    note: "Incluye una disputa abierta para probar arbitraje",
+    icon: ShieldCheck,
+    title: "Dinero protegido en Escrow MXN",
+    desc: "Tu saldo queda resguardado en garantía mediante libro contable de partida doble inmutable hasta confirmar entrega.",
   },
   {
-    role: "Proveedor",
-    badge: "heat" as const,
-    name: "BioPack Industrial MX",
-    email: "empaques@lotegrid.mx",
-    note: "Publica lotes escalonados y valida Vales QR",
-  },
-  {
-    role: "Proveedor",
-    badge: "heat" as const,
-    name: "Beneficio Sierra Alta",
-    email: "cafetal@lotegrid.mx",
-    note: "Proveedor verificado de café y abarrotes",
-  },
-  {
-    role: "Administrador",
-    badge: "alert" as const,
-    name: "Operaciones LoteGrid",
-    email: "admin@lotegrid.mx",
-    note: "Auditoría suma cero, comisiones y disputas",
+    icon: QrCode,
+    title: "Vales QR firmados y reparto justo",
+    desc: "Al cerrar el lote recibes tu pase QR con firma HMAC-SHA256 y cálculo proporcional de flete por peso y volumen.",
   },
 ];
 
@@ -59,6 +96,8 @@ export function AuthPage() {
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [busy, setBusy] = useState(false);
+  const [showDemoAccounts, setShowDemoAccounts] = useState<boolean>(BUILD_DEMO_FLAG);
+  const [demoAdminEmail, setDemoAdminEmail] = useState<string>("admin@vaoint.duckdns.org");
 
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -70,6 +109,25 @@ export function AuthPage() {
   const [businessName, setBusinessName] = useState("");
   const [businessSector, setBusinessSector] = useState("");
   const [cityZone, setCityZone] = useState("CDMX · Roma Norte");
+
+  useEffect(() => {
+    let mounted = true;
+    void authApi
+      .publicConfig()
+      .then((cfg) => {
+        if (!mounted) return;
+        setShowDemoAccounts(cfg.demoEnabled || BUILD_DEMO_FLAG);
+        if (cfg.demoAdminEmail) {
+          setDemoAdminEmail(cfg.demoAdminEmail);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const quickAccounts = buildQuickAccounts(demoAdminEmail);
 
   const redirectAfterAuth = (userRole: string) => {
     if (fromPath && fromPath !== "/auth") {
@@ -86,7 +144,7 @@ export function AuthPage() {
     setBusy(true);
     try {
       const profile = await login(loginEmail, loginPassword);
-      push("success", `Hola, ${profile.businessName}`, "Sesión JWT iniciada correctamente.");
+      push("success", `Hola, ${profile.businessName}`, "Sesión iniciada correctamente.");
       redirectAfterAuth(profile.role);
     } catch (err) {
       push("error", "No pudimos iniciar sesión", getApiErrorMessage(err));
@@ -95,10 +153,10 @@ export function AuthPage() {
     }
   };
 
-  const handleSelectDevAccount = (demoEmail: string) => {
+  const handleSelectQuickAccount = (selectedEmail: string) => {
     setMode("login");
-    setLoginEmail(demoEmail);
-    push("info", "Correo cargado", "Ingresa la contraseña configurada para tu entorno local.");
+    setLoginEmail(selectedEmail);
+    push("info", "Correo cargado", "Ingresa la contraseña del perfil para continuar.");
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -128,20 +186,10 @@ export function AuthPage() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      className={cn(
-        "mx-auto py-4",
-        SHOW_DEV_DEMO_ACCOUNTS
-          ? "max-w-5xl grid gap-8 lg:grid-cols-12 items-start"
-          : "max-w-lg"
-      )}
+      className="mx-auto max-w-5xl py-4 grid gap-8 lg:grid-cols-12 items-start"
     >
       {/* Form Card */}
-      <section
-        className={cn(
-          "rounded-2xl border border-[#E7E4DE] bg-white p-7 space-y-6",
-          SHOW_DEV_DEMO_ACCOUNTS && "lg:col-span-7"
-        )}
-      >
+      <section className="rounded-2xl border border-[#E7E4DE] bg-white p-6 sm:p-7 space-y-6 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold text-[#18181B]">
@@ -211,7 +259,7 @@ export function AuthPage() {
           <form onSubmit={(e) => void handleRegister(e)} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-[#57534E]">Tipo de cuenta</label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setRole("MERCHANT")}
@@ -287,36 +335,69 @@ export function AuthPage() {
         )}
       </section>
 
-      {/* Local-only Demo Directory (never rendered in prod builds; contains zero hardcoded passwords) */}
-      {SHOW_DEV_DEMO_ACCOUNTS && (
+      {/* Right Column: Quick Profiles Directory OR Value Proposition Showcase */}
+      {showDemoAccounts ? (
         <aside className="lg:col-span-5 space-y-3">
           <div className="px-1">
             <div className="flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#15803D]" />
-              <h2 className="text-sm font-semibold text-[#18181B]">Perfiles demo (solo entorno local)</h2>
+              <Users className="h-4 w-4 text-[#15803D]" />
+              <h2 className="text-sm font-semibold text-[#18181B]">Cuentas de acceso rápido</h2>
             </div>
             <p className="mt-0.5 text-xs text-[#57534E]">
-              Haz clic para autocompletar el correo. Las contraseñas se configuran por variable de entorno (`DEMO_USER_PASSWORD` / `ADMIN_PASSWORD`).
+              Selecciona cualquier rol para autocompletar el correo e iniciar sesión con su contraseña.
             </p>
           </div>
 
           <div className="space-y-2">
-            {DEV_DEMO_ACCOUNTS.map((acc) => (
+            {quickAccounts.map((acc) => (
               <button
                 key={acc.email}
                 type="button"
                 disabled={busy}
-                onClick={() => handleSelectDevAccount(acc.email)}
-                className="w-full rounded-xl border border-[#E7E4DE] bg-white p-3.5 text-left hover:border-[#18181B] transition-colors cursor-pointer disabled:opacity-50"
+                onClick={() => handleSelectQuickAccount(acc.email)}
+                className={cn(
+                  "w-full rounded-xl border bg-white p-3.5 text-left transition-colors cursor-pointer disabled:opacity-50",
+                  loginEmail === acc.email
+                    ? "border-[#18181B] shadow-[0_4px_14px_rgba(24,24,27,0.06)]"
+                    : "border-[#E7E4DE] hover:border-[#18181B]"
+                )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#18181B]">{acc.name}</span>
+                  <span className="text-xs font-semibold text-[#18181B] truncate">{acc.name}</span>
                   <Badge variant={acc.badge}>{acc.role}</Badge>
                 </div>
-                <p className="font-numeric mt-1 text-[11px] text-[#57534E]">{acc.email}</p>
+                <p className="font-numeric mt-1 text-[11px] text-[#57534E] truncate">{acc.email}</p>
                 <p className="mt-1 text-[11px] text-[#8C857B]">{acc.note}</p>
               </button>
             ))}
+          </div>
+        </aside>
+      ) : (
+        <aside className="lg:col-span-5 space-y-3">
+          <div className="px-1">
+            <h2 className="text-sm font-semibold text-[#18181B]">Así funciona LoteGrid</h2>
+            <p className="mt-0.5 text-xs text-[#57534E]">
+              Compras colectivas B2B diseñadas para pequeños y medianos negocios.
+            </p>
+          </div>
+          <div className="space-y-2.5">
+            {VALUE_HIGHLIGHTS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-xl border border-[#E7E4DE] bg-white p-4 flex items-start gap-3"
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FAF9F7] border border-[#E7E4DE] text-[#18181B]">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <h3 className="text-xs font-semibold text-[#18181B]">{item.title}</h3>
+                    <p className="text-[11px] text-[#57534E] leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </aside>
       )}

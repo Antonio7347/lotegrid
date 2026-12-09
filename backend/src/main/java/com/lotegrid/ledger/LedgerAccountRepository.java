@@ -18,4 +18,6 @@ public interface LedgerAccountRepository extends JpaRepository<LedgerAccount, UU
 
     @Query("SELECT COALESCE(SUM(a.balance), 0) FROM LedgerAccount a WHERE a.accountType = :accountType")
     BigDecimal sumBalanceByAccountType(LedgerAccountType accountType);
+
+    void deleteByUserId(UUID userId);
 }

@@ -1,0 +1,128 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        timeout(time: 30, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    environment {
+        CI = 'true'
+    }
+
+    stages {
+        stage('Preparar') {
+            steps {
+                script {
+                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
+                    if (!(branch in ['test', 'prod'])) {
+                        error "La rama '${branch}' no se despliega: solo test y prod"
+                    }
+                    def base = branch == 'prod' ? '/lotegrid/' : '/lotegrid-test/'
+                    env.APP_ENV = branch
+                    env.COMPOSE_PROJECT_NAME = "lotegrid-${branch}"
+                    env.ENV_CREDENTIAL = "lotegrid-${branch}-env"
+                    env.VITE_BASE = base
+                    env.VITE_API_URL = "${base}api/v1"
+                    env.VITE_WS_URL = "${base}ws"
+                }
+                echo "Desplegando ${env.APP_ENV} en ${env.VITE_BASE}"
+            }
+        }
+
+        stage('Tooling check') {
+            steps {
+                sh '''
+                    java -version
+                    node -v
+                    npm -v
+                    docker version
+                '''
+            }
+        }
+
+        stage('Backend') {
+            steps {
+                dir('backend') {
+                    sh 'chmod +x mvnw && ./mvnw -B verify'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('Frontend') {
+            steps {
+                dir('frontend') {
+                    sh 'npm ci'
+                    sh 'npm run lint'
+                    sh 'npm run build'
+                }
+            }
+        }
+
+        stage('Build images') {
+            steps {
+                compose('build --pull')
+            }
+        }
+
+        stage('Start services') {
+            steps {
+                compose('up -d --remove-orphans')
+            }
+        }
+
+        stage('Verify deployment') {
+            steps {
+                sh '''
+                    ok=0
+                    for i in $(seq 1 36); do
+                        health=$(docker inspect -f '{{.State.Health.Status}}' "lotegrid-backend-${APP_ENV}" 2>/dev/null || true)
+                        code=$(docker run --rm --network proxy-net curlimages/curl:latest \
+                            -s -o /dev/null -w '%{http_code}' "http://lotegrid-frontend-${APP_ENV}/" || true)
+                        if [ "$health" = "healthy" ] && [ "$code" = "200" ]; then
+                            ok=1
+                            break
+                        fi
+                        echo "Waiting (${i}/36): backend=${health:-n/a} frontend=${code}"
+                        sleep 5
+                    done
+                    if [ "$ok" != "1" ]; then
+                        echo "Deployment not healthy after 3 minutes"
+                        exit 1
+                    fi
+                    echo "Backend healthy and frontend responding HTTP 200"
+                '''
+            }
+        }
+
+        stage('Clean up') {
+            steps {
+                sh 'docker image prune -f'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "LoteGrid ${env.APP_ENV} desplegado"
+        }
+        failure {
+            echo 'Pipeline failed. Service status and recent logs:'
+            sh 'docker ps -a --filter "name=lotegrid-.*-${APP_ENV}" || true'
+            sh 'docker logs --tail 80 "lotegrid-backend-${APP_ENV}" || true'
+        }
+    }
+}
+
+def compose(String args) {
+    withCredentials([file(credentialsId: env.ENV_CREDENTIAL, variable: 'ENV_FILE')]) {
+        sh "docker compose -f infra/docker-compose.yml --env-file \"\$ENV_FILE\" ${args}"
+    }
+}

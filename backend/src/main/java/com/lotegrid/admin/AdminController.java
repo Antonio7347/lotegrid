@@ -4,9 +4,11 @@ import com.lotegrid.auth.AuthDtos;
 import com.lotegrid.auth.LoteGridUserDetails;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -51,6 +53,32 @@ public class AdminController {
     @GetMapping("/users")
     public ResponseEntity<List<AuthDtos.UserProfileDto>> users() {
         return ResponseEntity.ok(adminService.listUsers());
+    }
+
+    @PostMapping("/users")
+    public ResponseEntity<AuthDtos.UserProfileDto> createUser(
+            @Valid @RequestBody AdminDtos.CreateAdminUserRequest request,
+            @AuthenticationPrincipal LoteGridUserDetails principal
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(adminService.createUser(request, principal.getUserId()));
+    }
+
+    @PutMapping("/users/{id}")
+    public ResponseEntity<AuthDtos.UserProfileDto> updateUser(
+            @PathVariable UUID id,
+            @Valid @RequestBody AdminDtos.UpdateAdminUserRequest request,
+            @AuthenticationPrincipal LoteGridUserDetails principal
+    ) {
+        return ResponseEntity.ok(adminService.updateUser(id, request, principal.getUserId()));
+    }
+
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<AdminDtos.DeleteUserResponse> deleteUser(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal LoteGridUserDetails principal
+    ) {
+        return ResponseEntity.ok(adminService.deleteUser(id, principal.getUserId()));
     }
 
     @PatchMapping("/suppliers/{id}/verify")

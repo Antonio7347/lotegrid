@@ -1,7 +1,10 @@
 # Environment & secrets (never commit real secrets)
 .env
 .env.*
+*.env
 !.env.example
+!infra/.env.example
+cambios-*.zip
 
 # Backend
 backend/target/
@@ -17,3 +20,4 @@ frontend/.vite/
 *.log
 .DS_Store
 Thumbs.db
+.vscode/

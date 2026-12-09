@@ -1,0 +1,28 @@
+# Cargado automáticamente solo en desarrollo local (`docker compose up` sin -f).
+# Jenkins siempre usa `-f docker-compose.yml`, manteniendo db y backend privados en la red interna.
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --disable-log-bin
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-lotegrid_db}
+      MYSQL_USER: ${DB_USER:-lotegrid_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - lotegrid_mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--protocol=tcp"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+
+volumes:
+  lotegrid_mysqldata:

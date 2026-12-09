@@ -52,4 +52,6 @@ public interface PickupVoucherRepository extends JpaRepository<PickupVoucher, UU
     List<PickupVoucher> findBySupplierIdWithDetails(UUID supplierId);
 
     Optional<PickupVoucher> findByParticipationId(UUID participationId);
+
+    boolean existsByMerchantIdOrSupplierIdOrRedeemedById(UUID merchantId, UUID supplierId, UUID redeemedById);
 }

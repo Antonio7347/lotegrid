@@ -95,6 +95,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/logout"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET,
+                                "/api/v1/auth/public-config",
                                 "/api/v1/pools",
                                 "/api/v1/pools/categories",
                                 "/api/v1/pools/{id}"

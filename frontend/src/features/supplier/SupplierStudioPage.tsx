@@ -59,6 +59,7 @@ export function SupplierStudioPage() {
     { minQuantity: "50", unitPriceMxn: "460" },
   ]);
   const [createBusy, setCreateBusy] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   const loadData = useCallback(async () => {
     try {
@@ -75,6 +76,8 @@ export function SupplierStudioPage() {
       }
     } catch (err) {
       push("error", "Error cargando datos del proveedor", getApiErrorMessage(err));
+    } finally {
+      setInitialLoading(false);
     }
   }, [push, selectedDispatchPoolId]);
 
@@ -189,7 +192,7 @@ export function SupplierStudioPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-6 border-b border-[#E7E4DE]">
+        <div className="flex items-center gap-6 overflow-x-auto overflow-y-hidden border-b border-[#E7E4DE]">
           {[
             { id: "scanner" as const, label: "Validar entrega QR" },
             { id: "builder" as const, label: "Publicar lote" },
@@ -202,7 +205,7 @@ export function SupplierStudioPage() {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "relative pb-3 text-sm font-medium transition-colors cursor-pointer",
+                  "relative pb-3 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer",
                   active ? "text-[#18181B]" : "text-[#8C857B] hover:text-[#18181B]"
                 )}
               >
@@ -220,6 +223,13 @@ export function SupplierStudioPage() {
         </div>
       </div>
 
+      {initialLoading ? (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-6 h-80 animate-pulse rounded-2xl border border-[#E7E4DE] bg-white" />
+          <div className="lg:col-span-6 h-80 animate-pulse rounded-2xl border border-[#E7E4DE] bg-white" />
+        </div>
+      ) : (
+        <>
       {/* TAB 1: QR VALIDATOR */}
       {activeTab === "scanner" && (
         <div className="grid gap-6 lg:grid-cols-12 items-start">
@@ -446,18 +456,35 @@ export function SupplierStudioPage() {
                 Añadir nivel
               </Button>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {tiers.map((tier, idx) => (
-                <div key={idx} className="grid grid-cols-12 gap-2.5 items-center">
-                  <span className="col-span-2 text-xs font-medium text-[#57534E]">
-                    Nivel {idx + 1}
-                  </span>
-                  <div className="col-span-4">
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end rounded-xl border border-[#E7E4DE] bg-white p-3 sm:border-0 sm:bg-transparent sm:p-0"
+                >
+                  <div className="flex items-center justify-between sm:col-span-2 sm:pb-2">
+                    <span className="text-xs font-semibold text-[#57534E]">
+                      Nivel {idx + 1}
+                    </span>
+                    {tiers.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="sm:hidden h-7 w-7"
+                        onClick={() => setTiers((prev) => prev.filter((_, i) => i !== idx))}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-[#B91C1C]" />
+                      </Button>
+                    )}
+                  </div>
+                  <div className="sm:col-span-4 space-y-1">
+                    <label className="text-[11px] text-[#8C857B]">Cantidad mínima</label>
                     <Input
                       type="number"
                       min="1"
                       required
-                      placeholder="Cantidad mínima"
+                      placeholder="Ej. 10"
                       value={tier.minQuantity}
                       onChange={(e) =>
                         setTiers((prev) =>
@@ -467,13 +494,14 @@ export function SupplierStudioPage() {
                       className="font-numeric"
                     />
                   </div>
-                  <div className="col-span-5">
+                  <div className="sm:col-span-5 space-y-1">
+                    <label className="text-[11px] text-[#8C857B]">Precio unitario (MXN)</label>
                     <Input
                       type="number"
                       step="0.01"
                       min="1"
                       required
-                      placeholder="Precio MXN"
+                      placeholder="Ej. 450.00"
                       value={tier.unitPriceMxn}
                       onChange={(e) =>
                         setTiers((prev) =>
@@ -483,7 +511,7 @@ export function SupplierStudioPage() {
                       className="font-numeric"
                     />
                   </div>
-                  <div className="col-span-1 flex justify-end">
+                  <div className="hidden sm:flex sm:col-span-1 justify-end pb-0.5">
                     {tiers.length > 1 && (
                       <Button
                         type="button"
@@ -573,7 +601,20 @@ export function SupplierStudioPage() {
       {/* TAB 3: BIN-PACKING DISPATCH PLAN */}
       {activeTab === "dispatch" && (
         <div className="space-y-5">
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {pools.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#D5D0C7] bg-white p-10 text-center space-y-3">
+              <p className="text-sm font-semibold text-[#18181B]">Aún no tienes lotes publicados</p>
+              <p className="text-xs text-[#57534E]">
+                Crea tu primer lote con escalones de precio por volumen para ver aquí el reparto de
+                tarimas y emitir Vales QR.
+              </p>
+              <Button variant="primary" size="sm" onClick={() => setActiveTab("builder")}>
+                <Plus className="h-4 w-4" />
+                Publicar lote
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {pools.map((p) => {
               const selected = selectedDispatchPool?.id === p.id;
               return (
@@ -633,6 +674,7 @@ export function SupplierStudioPage() {
               );
             })}
           </div>
+          )}
 
           {selectedDispatchPool && (
             <BinPackingVisualizer
@@ -642,6 +684,8 @@ export function SupplierStudioPage() {
             />
           )}
         </div>
+      )}
+        </>
       )}
     </motion.div>
   );

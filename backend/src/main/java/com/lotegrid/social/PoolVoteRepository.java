@@ -9,4 +9,5 @@ import java.util.UUID;
 public interface PoolVoteRepository extends JpaRepository<PoolVote, PoolVoteId> {
     Optional<PoolVote> findByIdPoolIdAndIdUserId(UUID poolId, UUID userId);
     List<PoolVote> findByIdUserId(UUID userId);
+    void deleteByIdUserId(UUID userId);
 }

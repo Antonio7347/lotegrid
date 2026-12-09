@@ -1,6 +1,7 @@
 package com.lotegrid.admin;
 
 import com.lotegrid.auth.AuthDtos;
+import com.lotegrid.auth.RefreshTokenRepository;
 import com.lotegrid.auth.User;
 import com.lotegrid.auth.UserRepository;
 import com.lotegrid.auth.UserRole;
@@ -11,6 +12,7 @@ import com.lotegrid.common.DomainException;
 import com.lotegrid.common.SystemConfig;
 import com.lotegrid.common.SystemConfigService;
 import com.lotegrid.ledger.DoubleEntryLedgerService;
+import com.lotegrid.ledger.LedgerAccountRepository;
 import com.lotegrid.ledger.LedgerAccountType;
 import com.lotegrid.ledger.LedgerEntryRepository;
 import com.lotegrid.ledger.LedgerEntryType;
@@ -18,10 +20,15 @@ import com.lotegrid.ledger.LedgerReferenceType;
 import com.lotegrid.ledger.WalletDtos;
 import com.lotegrid.pools.DealPool;
 import com.lotegrid.pools.DealPoolRepository;
+import com.lotegrid.pools.PoolParticipationRepository;
 import com.lotegrid.pools.PoolStatus;
+import com.lotegrid.social.PoolCommentRepository;
+import com.lotegrid.social.PoolVoteRepository;
+import com.lotegrid.vouchers.PickupVoucherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,10 +43,17 @@ import java.util.UUID;
 public class AdminService {
 
     private final DoubleEntryLedgerService ledgerService;
+    private final LedgerAccountRepository ledgerAccountRepository;
     private final LedgerEntryRepository ledgerEntryRepository;
     private final DealPoolRepository poolRepository;
+    private final PoolParticipationRepository participationRepository;
+    private final PickupVoucherRepository voucherRepository;
+    private final PoolCommentRepository commentRepository;
+    private final PoolVoteRepository voteRepository;
     private final DisputeRepository disputeRepository;
     private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordEncoder passwordEncoder;
     private final SystemConfigService configService;
     private final AuditLogRepository auditLogRepository;
     private final AuditLogService auditLogService;
@@ -92,6 +106,147 @@ public class AdminService {
     }
 
     @Transactional
+    public AuthDtos.UserProfileDto createUser(AdminDtos.CreateAdminUserRequest request, UUID adminId) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
+            throw DomainException.conflict("EMAIL_ALREADY_REGISTERED",
+                    "Ya existe una cuenta registrada con ese correo electrónico.");
+        }
+
+        User created = User.builder()
+                .email(normalizedEmail)
+                .passwordHash(passwordEncoder.encode(request.password()))
+                .fullName(request.fullName().trim())
+                .businessName(request.businessName().trim())
+                .businessSector(
+                        request.businessSector() != null && !request.businessSector().isBlank()
+                                ? request.businessSector().trim()
+                                : null
+                )
+                .cityZone(request.cityZone().trim())
+                .role(request.role())
+                .verified(request.verified())
+                .active(true)
+                .build();
+
+        created = userRepository.save(created);
+        ledgerService.initializeUserAccounts(created);
+
+        User admin = userRepository.findById(adminId).orElse(null);
+        auditLogService.record(admin, "USER_CREATED", "USER", created.getId(),
+                Map.of("email", created.getEmail(), "role", created.getRole().name()));
+
+        return AuthDtos.UserProfileDto.from(created);
+    }
+
+    @Transactional
+    public AuthDtos.UserProfileDto updateUser(UUID userId, AdminDtos.UpdateAdminUserRequest request, UUID adminId) {
+        User target = userRepository.findById(userId)
+                .orElseThrow(() -> DomainException.notFound("USER_NOT_FOUND", "Usuario no encontrado."));
+
+        if (userId.equals(adminId)) {
+            if (request.role() != UserRole.ADMIN) {
+                throw DomainException.badRequest("CANNOT_DEMOTE_SELF",
+                        "No puedes quitarte el rol ADMIN a tu propia cuenta.");
+            }
+            if (!request.active()) {
+                throw DomainException.badRequest("CANNOT_DEACTIVATE_SELF",
+                        "No puedes desactivar tu propia cuenta de administrador.");
+            }
+        }
+
+        if (request.newPassword() != null && !request.newPassword().isBlank()) {
+            if (request.newPassword().length() < 8) {
+                throw DomainException.badRequest("INVALID_PASSWORD",
+                        "La nueva contraseña debe tener al menos 8 caracteres.");
+            }
+            target.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+            refreshTokenRepository.revokeAllForUser(userId);
+        }
+
+        target.setFullName(request.fullName().trim());
+        target.setBusinessName(request.businessName().trim());
+        target.setBusinessSector(
+                request.businessSector() != null && !request.businessSector().isBlank()
+                        ? request.businessSector().trim()
+                        : null
+        );
+        target.setCityZone(request.cityZone().trim());
+        target.setRole(request.role());
+        target.setVerified(request.verified());
+        boolean wasActive = target.isActive();
+        target.setActive(request.active());
+        userRepository.save(target);
+
+        if (wasActive && !request.active()) {
+            refreshTokenRepository.revokeAllForUser(userId);
+        }
+
+        User admin = userRepository.findById(adminId).orElse(null);
+        auditLogService.record(admin, "USER_UPDATED", "USER", target.getId(),
+                Map.of(
+                        "email", target.getEmail(),
+                        "role", target.getRole().name(),
+                        "verified", target.isVerified(),
+                        "active", target.isActive()
+                ));
+
+        return AuthDtos.UserProfileDto.from(target);
+    }
+
+    @Transactional
+    public AdminDtos.DeleteUserResponse deleteUser(UUID userId, UUID adminId) {
+        if (userId.equals(adminId)) {
+            throw DomainException.badRequest("CANNOT_DELETE_SELF",
+                    "No puedes eliminar tu propia cuenta de administrador.");
+        }
+
+        User target = userRepository.findById(userId)
+                .orElseThrow(() -> DomainException.notFound("USER_NOT_FOUND", "Usuario no encontrado."));
+        User admin = userRepository.findById(adminId).orElse(null);
+
+        boolean hasNonZeroBalance = ledgerAccountRepository.findByUserId(userId).stream()
+                .anyMatch(acc -> acc.getBalance() != null && acc.getBalance().compareTo(BigDecimal.ZERO) != 0);
+        boolean hasImmutableHistory = hasNonZeroBalance
+                || ledgerEntryRepository.existsByAccountUserId(userId)
+                || poolRepository.existsByCreatorIdOrSupplierId(userId, userId)
+                || participationRepository.existsByMerchantId(userId)
+                || voucherRepository.existsByMerchantIdOrSupplierIdOrRedeemedById(userId, userId, userId)
+                || disputeRepository.existsByOpenedByIdOrResolvedById(userId, userId)
+                || commentRepository.existsByAuthorId(userId);
+
+        if (hasImmutableHistory) {
+            target.setActive(false);
+            userRepository.save(target);
+            refreshTokenRepository.revokeAllForUser(userId);
+            auditLogService.record(admin, "USER_DEACTIVATED", "USER", target.getId(),
+                    Map.of("email", target.getEmail(), "reason", "immutable_financial_or_pool_history"));
+            return new AdminDtos.DeleteUserResponse(
+                    userId,
+                    false,
+                    "El usuario tiene historial contable o lotes inmutables: se desactivó su cuenta y se revocó su acceso para preservar la integridad del libro mayor."
+            );
+        }
+
+        String deletedEmail = target.getEmail();
+        String deletedBusiness = target.getBusinessName();
+        refreshTokenRepository.deleteByUserId(userId);
+        voteRepository.deleteByIdUserId(userId);
+        auditLogRepository.clearActorReferences(userId);
+        ledgerAccountRepository.deleteByUserId(userId);
+        userRepository.delete(target);
+
+        auditLogService.record(admin, "USER_DELETED", "USER", userId,
+                Map.of("email", deletedEmail, "businessName", deletedBusiness));
+
+        return new AdminDtos.DeleteUserResponse(
+                userId,
+                true,
+                "Usuario eliminado permanentemente del sistema."
+        );
+    }
+
+    @Transactional
     public AuthDtos.UserProfileDto verifySupplier(UUID supplierId, boolean verified, UUID adminId) {
         User target = userRepository.findById(supplierId)
                 .orElseThrow(() -> DomainException.notFound("USER_NOT_FOUND", "Usuario no encontrado."));
@@ -107,6 +262,10 @@ public class AdminService {
 
     @Transactional
     public AuthDtos.UserProfileDto updateUserRole(UUID userId, UserRole newRole, UUID adminId) {
+        if (userId.equals(adminId) && newRole != UserRole.ADMIN) {
+            throw DomainException.badRequest("CANNOT_DEMOTE_SELF",
+                    "No puedes quitarte el rol ADMIN a tu propia cuenta.");
+        }
         User target = userRepository.findById(userId)
                 .orElseThrow(() -> DomainException.notFound("USER_NOT_FOUND", "Usuario no encontrado."));
         UserRole previous = target.getRole();

@@ -36,6 +36,18 @@ export const authApi = {
   refresh: () => apiClient.post<AuthResponse>("/auth/refresh").then((r) => r.data),
   logout: () => apiClient.post<void>("/auth/logout"),
   me: () => apiClient.get<UserProfile>("/auth/me").then((r) => r.data),
+  publicConfig: () =>
+    apiClient
+      .get<{ demoEnabled: boolean; demoAdminEmail: string | null }>("/auth/public-config")
+      .then((r) => r.data),
+  updateProfile: (payload: {
+    fullName: string;
+    businessName: string;
+    businessSector?: string;
+    cityZone: string;
+  }) => apiClient.patch<UserProfile>("/auth/me", payload).then((r) => r.data),
+  changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+    apiClient.post<AuthResponse>("/auth/change-password", payload).then((r) => r.data),
 };
 
 export const walletApi = {
@@ -141,6 +153,33 @@ export const adminApi = {
       .post<DisputeItem>(`/admin/disputes/${id}/resolve`, { resolution, resolutionNotes })
       .then((r) => r.data),
   users: () => apiClient.get<UserProfile[]>("/admin/users").then((r) => r.data),
+  createUser: (payload: {
+    email: string;
+    password: string;
+    fullName: string;
+    businessName: string;
+    businessSector?: string;
+    cityZone: string;
+    role: UserRole;
+    verified: boolean;
+  }) => apiClient.post<UserProfile>("/admin/users", payload).then((r) => r.data),
+  updateUser: (
+    id: string,
+    payload: {
+      fullName: string;
+      businessName: string;
+      businessSector?: string;
+      cityZone: string;
+      role: UserRole;
+      verified: boolean;
+      active: boolean;
+      newPassword?: string;
+    }
+  ) => apiClient.put<UserProfile>(`/admin/users/${id}`, payload).then((r) => r.data),
+  deleteUser: (id: string) =>
+    apiClient
+      .delete<{ userId: string; hardDeleted: boolean; message: string }>(`/admin/users/${id}`)
+      .then((r) => r.data),
   verifySupplier: (id: string, verified: boolean) =>
     apiClient
       .patch<UserProfile>(`/admin/suppliers/${id}/verify`, { verified })
