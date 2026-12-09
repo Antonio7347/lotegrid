@@ -133,43 +133,6 @@ export function FeedPage() {
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       className="space-y-8"
     >
-      {/* Clean Editorial Header */}
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5 max-w-xl">
-          <h1 className="text-2xl font-bold text-[#18181B] sm:text-3xl">
-            Compras colectivas para negocios
-          </h1>
-          <p className="text-sm text-[#57534E] leading-relaxed">
-            Únete con otros comercios para alcanzar mínimos de fábrica, bajar el precio por volumen
-            y dividir el flete de forma justa.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          {user?.role === "MERCHANT" && (
-            <Link to="/community/new">
-              <Button variant="primary">
-                <Plus className="h-4 w-4" />
-                Proponer lote
-              </Button>
-            </Link>
-          )}
-          {user?.role === "SUPPLIER" && (
-            <Link to="/supplier/studio">
-              <Button variant="primary">
-                <Plus className="h-4 w-4" />
-                Publicar lote
-              </Button>
-            </Link>
-          )}
-          {!user && (
-            <Link to="/auth">
-              <Button variant="primary">Iniciar sesión</Button>
-            </Link>
-          )}
-        </div>
-      </header>
-
       {/* Quiet Filter & Sort Bar */}
       <section className="space-y-4">
         <div className="flex flex-col gap-3 border-b border-[#E7E4DE] pb-3 md:flex-row md:items-center md:justify-between">
@@ -200,7 +163,7 @@ export function FeedPage() {
             })}
           </div>
 
-          {/* Search & Status */}
+          {/* Search, Status & Primary Action */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[210px]">
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#8C857B]" />
@@ -232,6 +195,22 @@ export function FeedPage() {
                 </button>
               ))}
             </div>
+            {user?.role === "MERCHANT" && (
+              <Link to="/community/new">
+                <Button variant="primary" size="sm">
+                  <Plus className="h-3.5 w-3.5" />
+                  Proponer lote
+                </Button>
+              </Link>
+            )}
+            {user?.role === "SUPPLIER" && (
+              <Link to="/supplier/studio">
+                <Button variant="primary" size="sm">
+                  <Plus className="h-3.5 w-3.5" />
+                  Publicar lote
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
 
